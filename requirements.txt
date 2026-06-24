@@ -1,0 +1,5 @@
+pymycobot>=3.0.0
+flask>=3.0
+flask-sock>=0.7
+dashscope>=1.20
+pyaudio>=0.2

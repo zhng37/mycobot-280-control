@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>myCobot 280</title>
+    <style>
+        /*
+         *  Morandi Gray — low-saturation, restrained, enterprise dashboard.
+         *  Whitespace is the structure. 1px hairlines are the only decoration.
+         *  No shadows. No gradients. No radius above 4px.
+         */
+
+        :root {
+            --bg:        #f4f2ee;
+            --surface:   #ffffff;
+            --border:    #e8e4dc;
+            --border-strong: #d4cfc5;
+            --text:      #2c2a24;
+            --secondary: #8f8a7e;
+            --tertiary:  #bab5a8;
+            --accent:    #6b7f8f;
+            --accent-deep: #526574;
+            --success:   #6d8f70;
+            --danger:    #b08787;
+            --warning:   #b8a878;
+            --dim:       #8f8a7e;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Header ──────────────────────────── */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 32px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .topbar h1 {
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            color: var(--text);
+        }
+
+        .topbar .meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .status-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--secondary);
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--danger);
+        }
+
+        .status-dot.online {
+            background: var(--success);
+        }
+
+        #botIp {
+            font-size: 12px;
+            color: var(--tertiary);
+            font-family: 'SF Mono', 'Consolas', 'Menlo', monospace;
+        }
+
+        /* ── Main Layout ─────────────────────── */
+        .main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 0;
+            overflow: hidden;
+        }
+
+        .col-left {
+            padding: 28px 32px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
+        .col-right {
+            padding: 28px 32px 28px 0;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            border-left: 1px solid var(--border);
+            padding-left: 32px;
+        }
+
+        /* ── Section ─────────────────────────── */
+        .section {}
+        .section + .section { margin-top: 0; }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--tertiary);
+            margin-bottom: 16px;
+            padding-bottom: 0;
+        }
+
+        /* ── Buttons ─────────────────────────── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 20px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 1.4;
+            border: 1px solid var(--border-strong);
+            border-radius: 4px;
+            background: var(--surface);
+            color: var(--text);
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+            white-space: nowrap;
+            letter-spacing: 0.01em;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--bg);
+            border-color: var(--secondary);
+        }
+
+        .btn:active:not(:disabled) {
+            background: #e8e4dc;
+        }
+
+        .btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        /* Primary — filled accent */
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-deep);
+            border-color: var(--accent-deep);
+        }
+
+        /* Danger — outlined red */
+        .btn-danger {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #f5eded;
+            border-color: var(--danger);
+        }
+
+        /* Success — filled green */
+        .btn-success {
+            background: var(--success);
+            border-color: var(--success);
+            color: #fff;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #5d7e60;
+            border-color: #5d7e60;
+        }
+
+        /* Loading */
+        .btn.loading {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            pointer-events: none;
+            animation: loading-pulse 1.2s ease-in-out infinite;
+        }
+
+        @keyframes loading-pulse {
+            0%, 100% { opacity: 1; }
+            50%      { opacity: 0.5; }
+        }
+
+        /* Button groups */
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-row .btn { flex: 1; min-width: 0; }
+
+        .btn-full {
+            width: 100%;
+            justify-content: flex-start;
+        }
+
+        /* ── Form controls ───────────────────── */
+        .field-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .field-row:last-child { margin-bottom: 0; }
+
+        .field-row label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--secondary);
+            min-width: fit-content;
+            white-space: nowrap;
+        }
+
+        .field-row select,
+        .field-row input[type="number"] {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border-strong);
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.15s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .field-row select {
+            padding-right: 28px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238f8a7e'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            cursor: pointer;
+            min-width: 110px;
+        }
+
+        .field-row select:focus,
+        .field-row input:focus {
+            border-color: var(--accent);
+        }
+
+        .field-row input[type="number"] {
+            width: 72px;
+            text-align: center;
+            font-family: 'SF Mono', 'Consolas', 'Menlo', monospace;
+        }
+
+        .field-row .hint {
+            font-size: 12px;
+            color: var(--tertiary);
+            white-space: nowrap;
+        }
+
+        .field-row .btn {
+            flex-shrink: 0;
+        }
+
+        /* ── Joint angle readings ────────────── */
+        .angles-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .angle-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .angle-row:last-child { border-bottom: none; }
+
+        .angle-row .joint-name {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--secondary);
+            letter-spacing: 0.03em;
+        }
+
+        .angle-row .joint-val {
+            font-size: 20px;
+            font-weight: 500;
+            color: var(--text);
+            font-family: 'SF Mono', 'Consolas', 'Menlo', monospace;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+        }
+
+        /* ── Log ─────────────────────────────── */
+        .log-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .log-area {
+            flex: 1;
+            overflow-y: auto;
+            background: var(--bg);
+            border-radius: 4px;
+            padding: 12px 14px;
+            font-family: 'SF Mono', 'Consolas', 'Menlo', monospace;
+            font-size: 11px;
+            line-height: 1.8;
+            color: var(--secondary);
+            max-height: calc(100vh - 460px);
+            min-height: 140px;
+        }
+
+        .log-area .log-line {
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .log-area .log-success { color: var(--success); }
+        .log-area .log-error   { color: var(--danger); }
+        .log-area .log-info    { color: var(--accent); }
+
+        /* ── Footer ──────────────────────────── */
+        .bottombar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 32px;
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .bottombar .spacer { flex: 1; }
+
+        /* ── Responsive ──────────────────────── */
+        @media (max-width: 800px) {
+            .main {
+                grid-template-columns: 1fr;
+                overflow: auto;
+            }
+
+            .col-right {
+                border-left: none;
+                border-top: 1px solid var(--border);
+                padding-left: 32px;
+            }
+
+            .log-area {
+                max-height: 180px;
+            }
+
+            .col-left,
+            .col-right {
+                padding: 20px 20px;
+            }
+
+            .topbar,
+            .bottombar {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ── Header ─────────────────────────────────────── -->
+    <div class="topbar">
+        <h1>myCobot 280</h1>
+        <div class="meta">
+            <div class="status-group">
+                <span id="statusDot" class="status-dot"></span>
+                <span id="statusLabel">未连接</span>
+            </div>
+            <span id="botIp">10.219.83.239:9000</span>
+        </div>
+    </div>
+
+    <!-- ── Main ───────────────────────────────────────── -->
+    <div class="main">
+
+        <!-- Left -->
+        <div class="col-left">
+
+            <div class="section">
+                <div class="section-label">基础动作</div>
+                <div class="btn-row">
+                    <button class="btn btn-primary btn-full" data-action="reset" data-label="归零复位">归零复位</button>
+                </div>
+                <div class="btn-row" style="margin-top:10px;">
+                    <button class="btn" data-action="rest_pose" data-label="待机姿态">待机姿态 — 折叠收起</button>
+                    <button class="btn" data-action="observe_pose" data-label="观测姿态">观测姿态 — 直立前倾</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-label">表演动作</div>
+                <div class="btn-row">
+                    <button class="btn" data-action="nod" data-label="点头">点头</button>
+                    <button class="btn" data-action="shake_head" data-label="摇头">摇头</button>
+                    <button class="btn" data-action="scan_rotate" data-label="扫描旋转">底座扫描旋转</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-label">单关节控制</div>
+                <div class="field-row">
+                    <label>关节</label>
+                    <select id="jointSelect">
+                        <option value="1">J1 底座</option>
+                        <option value="2">J2 大臂</option>
+                        <option value="3">J3 小臂</option>
+                        <option value="4">J4 腕部</option>
+                        <option value="5">J5 末端</option>
+                        <option value="6">J6 旋转</option>
+                    </select>
+                    <label>角度</label>
+                    <input type="number" id="jointAngle" value="0" min="-180" max="180" step="1">
+                    <span class="hint">°</span>
+                    <button class="btn btn-primary" id="btnMoveJoint">执行</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-label">关节摇摆</div>
+                <div class="field-row">
+                    <label>关节</label>
+                    <select id="shakeJoint">
+                        <option value="2">J2 大臂</option>
+                        <option value="3">J3 小臂</option>
+                        <option value="4">J4 腕部</option>
+                        <option value="5">J5 末端</option>
+                    </select>
+                </div>
+                <div class="field-row">
+                    <label>幅度</label>
+                    <input type="number" id="shakeAngle" value="50" min="10" max="120" step="5">
+                    <span class="hint">±°</span>
+                    <label>轮数</label>
+                    <input type="number" id="shakeRounds" value="3" min="1" max="10" step="1">
+                    <button class="btn btn-primary" id="btnShake">摇摆</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right -->
+        <div class="col-right">
+
+            <div class="section">
+                <div class="section-label">关节角度</div>
+                <div class="angles-list" id="anglesGrid">
+                    <div class="angle-row"><span class="joint-name">J1 底座</span><span class="joint-val" id="a1">--°</span></div>
+                    <div class="angle-row"><span class="joint-name">J2 大臂</span><span class="joint-val" id="a2">--°</span></div>
+                    <div class="angle-row"><span class="joint-name">J3 小臂</span><span class="joint-val" id="a3">--°</span></div>
+                    <div class="angle-row"><span class="joint-name">J4 腕部</span><span class="joint-val" id="a4">--°</span></div>
+                    <div class="angle-row"><span class="joint-name">J5 末端</span><span class="joint-val" id="a5">--°</span></div>
+                    <div class="angle-row"><span class="joint-name">J6 旋转</span><span class="joint-val" id="a6">--°</span></div>
+                </div>
+                <button class="btn" id="btnRefresh" style="margin-top:14px;width:100%;">刷新角度</button>
+            </div>
+
+            <div class="section log-wrap">
+                <div class="section-label">执行日志</div>
+                <div class="log-area" id="logArea">
+                    <div class="log-line log-info">等待连接…</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Footer ─────────────────────────────────────── -->
+    <div class="bottombar">
+        <button class="btn btn-success" id="btnConnect">连接机械臂</button>
+        <button class="btn btn-danger" id="btnDisconnect">断开连接</button>
+        <span class="spacer"></span>
+        <button class="btn" id="btnClearLog">清空日志</button>
+    </div>
+
+    <!-- ── Script ─────────────────────────────────────── -->
+    <script>
+        (async function () {
+            const $statusDot = document.getElementById('statusDot');
+            const $statusLabel = document.getElementById('statusLabel');
+            const $logArea = document.getElementById('logArea');
+            const anglesEls = Array.from({ length: 6 }, (_, i) => document.getElementById(`a${i + 1}`));
+
+            let ws = null;
+            let busy = false;
+            let pending = null;
+
+            function log(msg, cssClass = '') {
+                const div = document.createElement('div');
+                div.className = 'log-line ' + (cssClass || '');
+                div.textContent = new Date().toLocaleTimeString() + '  ' + msg;
+                $logArea.appendChild(div);
+                $logArea.scrollTop = $logArea.scrollHeight;
+            }
+
+            function setConnected(online) {
+                $statusDot.classList.toggle('online', online);
+                $statusLabel.textContent = online ? '已连接' : '未连接';
+                $statusLabel.style.color = online ? 'var(--success)' : 'var(--dim)';
+            }
+
+            function updateAngles(angles) {
+                if (!angles || !angles.length) return;
+                angles.forEach((v, i) => {
+                    if (anglesEls[i]) {
+                        anglesEls[i].textContent = (typeof v === 'number' ? v.toFixed(2) : v) + '°';
+                    }
+                });
+            }
+
+            function handleMessage(e) {
+                let data;
+                try { data = JSON.parse(e.data); } catch (_) { return; }
+
+                switch (data.type) {
+                    case 'ready':
+                        setConnected(data.connected);
+                        log('WebSocket 已连接', 'log-info');
+                        if (data.connected) sendCmd({ action: 'get_status' });
+                        break;
+
+                    case 'log':
+                        log(data.message, '');
+                        break;
+
+                    case 'result':
+                        if (data.success) {
+                            setConnected(data.connected ?? true);
+                            if (data.angles) updateAngles(data.angles);
+                            log('动作执行完成', 'log-success');
+                        } else {
+                            log('错误: ' + (data.error || '未知错误'), 'log-error');
+                        }
+                        setBusy(false);
+                        break;
+
+                    case 'error':
+                        log(data.message, 'log-error');
+                        setBusy(false);
+                        break;
+                }
+            }
+
+            function connectWs() {
+                const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const url = protocol + '//' + location.host + '/ws';
+                log('正在连接服务器 ' + url + ' …', 'log-info');
+                ws = new WebSocket(url);
+                ws.onopen = () => log('控制通道已建立', 'log-info');
+                ws.onmessage = handleMessage;
+                ws.onclose = () => {
+                    log('WebSocket 已断开，3秒后自动重连…', 'log-error');
+                    setConnected(false);
+                    ws = null;
+                    setTimeout(connectWs, 3000);
+                };
+                ws.onerror = () => { };
+            }
+
+            function sendCmd(cmd) {
+                if (!ws || ws.readyState !== WebSocket.OPEN) {
+                    log('未连接服务器，无法发送指令', 'log-error');
+                    return false;
+                }
+                ws.send(JSON.stringify(cmd));
+                return true;
+            }
+
+            function setBusy(b) {
+                busy = b;
+                document.querySelectorAll('.btn[data-action]').forEach(b => b.disabled = b);
+                document.getElementById('btnMoveJoint').disabled = b;
+                document.getElementById('btnShake').disabled = b;
+            }
+
+            function doAction(action, params = {}, label = '') {
+                if (busy) {
+                    log('当前有动作正在执行，请等待完成', '');
+                    return;
+                }
+                setBusy(true);
+                log((label || action), 'log-info');
+                const current = document.querySelector(`[data-action="${action}"]`);
+                if (current) current.classList.add('loading');
+
+                sendCmd({ action, params });
+
+                setTimeout(() => {
+                    if (current) current.classList.remove('loading');
+                }, 30000);
+            }
+
+            const origSetBusy = setBusy;
+            setBusy = function (b) {
+                document.querySelectorAll('.btn.loading').forEach(b => b.classList.remove('loading'));
+                origSetBusy(b);
+            };
+
+            document.querySelectorAll('.btn[data-action]').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const action = this.dataset.action;
+                    const label = this.dataset.label || action;
+                    doAction(action, {}, label);
+                });
+            });
+
+            document.getElementById('btnMoveJoint').addEventListener('click', () => {
+                const jointId = parseInt(document.getElementById('jointSelect').value);
+                const angle = parseFloat(document.getElementById('jointAngle').value);
+                if (isNaN(angle)) { log('请输入有效角度', 'log-error'); return; }
+                doAction('move_joint', { joint_id: jointId, angle: angle }, `关节${jointId} → ${angle}°`);
+            });
+
+            document.getElementById('btnShake').addEventListener('click', () => {
+                const jointId = parseInt(document.getElementById('shakeJoint').value);
+                const angle = parseFloat(document.getElementById('shakeAngle').value);
+                const rounds = parseInt(document.getElementById('shakeRounds').value);
+                doAction('shake_joint',
+                    { joint_id: jointId, angle, rounds },
+                    `关节${jointId}摇摆 ±${angle}° ×${rounds}轮`);
+            });
+
+            document.getElementById('btnRefresh').addEventListener('click', () => {
+                if (!busy) {
+                    if (sendCmd({ action: 'get_status' })) log('正在查询角度…', 'log-info');
+                }
+            });
+
+            document.getElementById('btnConnect').addEventListener('click', () => {
+                doAction('connect', {}, '连接机械臂');
+            });
+            document.getElementById('btnDisconnect').addEventListener('click', () => {
+                doAction('disconnect', {}, '断开连接');
+            });
+
+            document.getElementById('btnClearLog').addEventListener('click', () => {
+                $logArea.innerHTML = '';
+            });
+
+            document.addEventListener('keydown', e => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+                switch (e.key) {
+                    case '1': document.querySelector('[data-action="reset"]').click(); break;
+                    case '2': document.querySelector('[data-action="rest_pose"]').click(); break;
+                    case '3': document.querySelector('[data-action="observe_pose"]').click(); break;
+                    case '4': document.querySelector('[data-action="scan_rotate"]').click(); break;
+                    case '5': document.querySelector('[data-action="nod"]').click(); break;
+                    case '6': document.querySelector('[data-action="shake_head"]').click(); break;
+                    case 'r': case 'R': document.getElementById('btnRefresh').click(); break;
+                }
+            });
+
+            connectWs();
+            log('myCobot 280 控制面板就绪', 'log-info');
+            log('请先点击「连接机械臂」按钮', 'log-info');
+        })();
+    </script>
+</body>
+
+</html>
